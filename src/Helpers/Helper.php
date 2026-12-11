@@ -334,23 +334,27 @@ if (!function_exists('parseCustomMarkup')) {
      */
     function parseCustomMarkup(string $text): string
     {
-        # ```code``` -> <pre><code>...</code></pre>
-        $text = preg_replace_callback('/```([\s\S]*?)```/', function ($matches) {
-            $code = trim($matches[1]);
-            return '<pre style="width: max-content; padding: 2px 8px; color: #333333; background-color: #fdfdfd; border: 0.03125rem solid #dddddd; border-radius: 4px;">' .
-                '<code style="font-family: Monospaced, serif; font-style: italic; font-weight: 100; letter-spacing: 2px;">' .
-                htmlspecialchars($code) .
-                '</code></pre>';
+        // Escape the input once, before adding any trusted markup.
+        $text = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        do {
+            $prefix = 'CODE_' . bin2hex(random_bytes(16)) . '_';
+        } while (str_contains($text, $prefix));
+        $codeBlocks = [];
+        $text = preg_replace_callback('/```([\s\S]*?)```|`([^`]+?)`/', function ($matches) use (&$codeBlocks, $prefix) {
+            $placeholder = $prefix . count($codeBlocks) . '_';
+            $style = 'font-family: Monospaced, serif; font-style: italic; font-weight: 100; letter-spacing: 2px;';
+            if (str_starts_with($matches[0], '```')) {
+                $codeBlocks[$placeholder] = '<pre style="width: max-content; padding: 2px 8px; color: #333333; background-color: #fdfdfd; border: 0.03125rem solid #dddddd; border-radius: 4px;">' .
+                    '<code style="' . $style . '">' . trim($matches[1]) . '</code></pre>';
+            } else {
+                $codeBlocks[$placeholder] = '<code style="' . $style . '">' . $matches[2] . '</code>';
+            }
+            return $placeholder;
         }, $text);
 
-        # **bold** -> <strong>
         $text = preg_replace('/\*\*(.*?)\*\*/', '<strong style="font-weight: 700;">$1</strong>', $text);
-
-        # `inline code` -> <code>
-        $text = preg_replace('/`([^`]+?)`/', '<code style="font-family: Monospaced, serif; font-style: italic; font-weight: 100; letter-spacing: 2px;">$1</code>', $text);
-
-        # * list item -> <li>
         $text = preg_replace('/^\* (.+)$/m', '<li style="font-family: Times New Roman, serif; font-weight: 400;">$1</li>', $text);
+        $text = strtr($text, $codeBlocks);
 
         # Wrap in base <div>
         return '<div style="font-family: Times New Roman, serif; font-weight: 400;">' . $text . '</div>';
@@ -661,13 +665,31 @@ if (!function_exists('route_logs')) {
  *
  * Copyright (c) 2026 AlexProger.
  */
+if (!function_exists('route_log_path')) {
+    /** Resolve an existing log file inside the canonical logs directory. */
+    function route_log_path(?string $filename): string
+    {
+        if (!$filename || str_contains($filename, '/') || str_contains($filename, "\\") ||
+            str_contains($filename, "\0") || !preg_match('/\.log(?:$|[._-][a-zA-Z0-9._-]+|[0-9]+)$/i', $filename)) {
+            abort(404);
+        }
+
+        $directory = realpath(storage_path('logs'));
+        $candidate = storage_path('logs/' . $filename);
+        $path = realpath($candidate);
+        if ($directory === false || $path === false || dirname($path) !== $directory ||
+            is_link($candidate) || !is_file($path)) {
+            abort(404);
+        }
+
+        return $path;
+    }
+}
+
 if (!function_exists('route_log')) {
     function route_log(?string $filename)
     {
-        $path = storage_path("logs/$filename");
-        if (!File::exists($path)) abort(404);
-
-        return response()->file($path);
+        return response()->file(route_log_path($filename));
     }
 }
 
@@ -684,16 +706,7 @@ if (!function_exists('route_log')) {
 if (!function_exists('route_remove_log')) {
     function route_remove_log(?string $filename)
     {
-        if (!$filename) abort(404);
-
-        # Захист від ../
-        $filename = basename($filename);
-
-        # Дозволяємо тільки log файли та їх backup/version варіанти
-        if (!str_contains($filename, '.log')) abort(404);
-
-        $path = storage_path("logs/{$filename}");
-        if (!File::exists($path)) abort(404);
+        $path = route_log_path($filename);
 
         File::delete($path);
 

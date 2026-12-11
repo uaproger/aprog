@@ -19,16 +19,16 @@ use Throwable;
 class Telegram
 {
     protected string $botToken;
-    protected int $maxRetries = 3;
-    protected int $retryDelay = 200; # ms
 
     public function __construct(?string $token = null)
     {
-        $this->botToken = $token ?? config('telegram.token');
+        $botToken = $token ?? config('telegram.token');
 
-        if (!$this->botToken) {
+        if (!is_string($botToken) || trim($botToken) === '') {
             throw new RuntimeException("Telegram token не задано!");
         }
+
+        $this->botToken = $botToken;
     }
 
     /**
@@ -37,53 +37,25 @@ class Telegram
     protected function request(string $method, array $params): array
     {
         $url = "https://api.telegram.org/bot{$this->botToken}/{$method}";
-        $attempt = 0;
-
-        # 🧹 Видаляємо параметри з null-значеннями
+        // Sending a message is not idempotent: a failed response can still mean
+        // Telegram received it, so do not issue a second request automatically.
         $params = array_filter($params, fn($v) => !is_null($v));
 
-        while ($attempt < $this->maxRetries) {
-            try {
-                # Основний спосіб — через Laravel HTTP client
-                $response = Http::timeout(10)->post($url, $params);
-
-                if ($response->successful()) {
-                    $data = $response->json();
-
-                    if (is_array($data)) {
-                        return $data;
-                    }
-
-                    blockLogError("Telegram API повернув некоректний JSON: " . $response->body());
-                } else {
-                    blockLogError("Telegram API error: {$response->status()} — {$response->body()}");
-                }
-            } catch (Throwable $e) {
-                blockLogError("TelegramService (Laravel HTTP) exception: " . $e->getMessage());
-
-                # fallback: file_get_contents (GET-запит)
-                try {
-                    $query = http_build_query($params);
-                    $fallbackUrl = $url . '?' . $query;
-
-                    $raw = file_get_contents($fallbackUrl);
-                    $data = json_decode($raw, true);
-
-                    if (is_array($data)) {
-                        return $data;
-                    }
-
-                    blockLogError("Telegram fallback JSON decode error: " . $raw);
-                } catch (Throwable $e2) {
-                    blockLogError("TelegramService fallback exception: " . $e2->getMessage());
-                }
-            }
-
-            usleep($this->retryDelay * 1000);
-            $attempt++;
+        try {
+            $response = Http::timeout(10)->post($url, $params);
+        } catch (Throwable) {
+            blockLogError('Telegram API: помилка з’єднання.');
+            throw new RuntimeException('Не вдалося звернутись до Telegram API');
         }
 
-        throw new RuntimeException("Не вдалося звернутись до Telegram API після {$this->maxRetries} спроб");
+        $data = $response->json();
+        if ($response->successful() && is_array($data) && ($data['ok'] ?? null) === true) {
+            return $data;
+        }
+
+        // Responses and exceptions may contain tokens or message contents.
+        blockLogError('Telegram API: запит завершився помилкою (HTTP ' . $response->status() . ').');
+        throw new RuntimeException('Telegram API повернув помилку');
     }
 
     /**
@@ -118,7 +90,7 @@ class Telegram
             return $parseMode;
         }
 
-        blockLogError("Непідтримуваний parse_mode: {$parseMode}. Буде скасовано.");
+        blockLogError("Непідтримуваний parse_mode. Буде скасовано.");
         return null;
     }
 

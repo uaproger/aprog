@@ -269,7 +269,7 @@ class ArrWrapper
      * @param callable|null $callback
      * @return static
      */
-    public function filter(callable $callback = null): static
+    public function filter(?callable $callback = null): static
     {
         return new static(
             collect($this->toArray())->filter($callback)->all()
@@ -295,7 +295,7 @@ class ArrWrapper
      * @param callable|null $callback
      * @return static
      */
-    public function sort(callable $callback = null): static
+    public function sort(?callable $callback = null): static
     {
         return new static(
             collect($this->toArray())->sort($callback)->values()->all()

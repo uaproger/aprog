@@ -114,12 +114,6 @@ php artisan make:accumulator <name> --l
 php artisan make:enum <name>
 ```
 
-або:
-
-```shell
-php artisan make:enum <name> --s
-```
-
 ### Integer Enum
 
 ```shell
@@ -178,17 +172,18 @@ php artisan vendor:publish --tag=aprog-favicon --force
 
 **Poppins** — геометричний sans-serif шрифт із сімейства Google Fonts, розроблений Indian Type Foundry.
 
-Для публікації шрифта:
-```shell
-php artisan vendor:publish --tag=aprog-assets
-```
-Для використання в Laravel-проєкті шрифт може бути підключений через Google Fonts:
+Для публікації шрифтів:
 
-```html
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Aprog:wght@300;400;500&display=swap" rel="stylesheet">
+```shell
+php artisan vendor:publish --tag=aprog-fonts
 ```
+
+Підключіть опублікований CSS у Blade:
+
+```blade
+<link rel="stylesheet" href="{{ asset('vendor/aprog/fonts/aprog/aprog.css') }}">
+```
+
 Після підключення:
 ```css
 body {
@@ -363,6 +358,16 @@ mail_content_exception()
 ---
 
 ## Aprog Console
+
+Обидва маршрути консолі вимагають автентифікованого користувача й дозволу Laravel Gate. За замовчуванням використовується ability `viewAprogConsole`. Визначте її в застосунку та дозволяйте доступ лише операторам, які мають право запускати команди застосунку. Без дозволу консоль повертає `403`.
+
+Щоб використати іншу ability або додати middleware, опублікуйте конфігурацію й налаштуйте `config/aprog.php`:
+
+```shell
+php artisan vendor:publish --provider="Aprog\AprogServiceProvider" --tag=config
+```
+
+Ключ `console.ability` задає назву Gate. Ключ `console.middleware` додає middleware хоста, наприклад для вибору guard. Чинні конфігурації з `can:viewAprogConsole` продовжують працювати.
 
 Сторінка `/aprog/console` приймає команди у форматах `php artisan …` і `artisan …`. Введи `help`, щоб переглянути довідку вебконсолі.
 

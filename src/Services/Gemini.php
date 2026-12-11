@@ -5,6 +5,7 @@ namespace Aprog\Services;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 /**
  * class GeminiService
@@ -22,7 +23,11 @@ class Gemini
 
     public function __construct(protected string $userId)
     {
-        $this->apiKey = config('gemini.key');
+        $apiKey = config('gemini.key');
+        if (!is_string($apiKey) || trim($apiKey) === '') {
+            throw new RuntimeException('Gemini API key не задано.');
+        }
+        $this->apiKey = $apiKey;
         $this->cacheKey = "gemini_chat_history_{$this->userId}";
     }
 
@@ -41,6 +46,9 @@ class Gemini
         ];
 
         $url = config('gemini.url');
+        if (!is_string($url) || trim($url) === '') {
+            throw new RuntimeException('Gemini API URL не задано.');
+        }
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
@@ -48,7 +56,10 @@ class Gemini
             'contents' => $history,
         ]);
 
-        $reply = $response->json()['candidates'][0]['content']['parts'][0]['text'] ?? '[No response]';
+        $reply = $response->json()['candidates'][0]['content']['parts'][0]['text'] ?? null;
+        if (!$response->successful() || !is_string($reply) || $reply === '') {
+            return '[No response]';
+        }
 
         # Додаємо відповідь моделі
         $history[] = [

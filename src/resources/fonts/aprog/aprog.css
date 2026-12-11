@@ -1,6 +1,6 @@
 @font-face {
     font-family: 'Aprog';
-    src: url('./Aprog-Light.ttf') format('ttf');
+    src: url('./Aprog-Light.ttf') format('truetype');
     font-weight: 300;
     font-style: normal;
     font-display: swap;
@@ -8,7 +8,7 @@
 
 @font-face {
     font-family: 'Aprog';
-    src: url('./Aprog-Regular.ttf') format('ttf');
+    src: url('./Aprog-Regular.ttf') format('truetype');
     font-weight: 400;
     font-style: normal;
     font-display: swap;
@@ -16,7 +16,7 @@
 
 @font-face {
     font-family: 'Aprog';
-    src: url('./Aprog-Medium.ttf') format('ttf');
+    src: url('./Aprog-Medium.ttf') format('truetype');
     font-weight: 500;
     font-style: normal;
     font-display: swap;
