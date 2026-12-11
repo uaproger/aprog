@@ -26,7 +26,7 @@ class AprogException extends Exception
      * @param bool $print
      */
     public function __construct(
-        string $message = null,
+        ?string $message = null,
         int $code = 0,
         ?Throwable $previous = null,
         array $params = [],

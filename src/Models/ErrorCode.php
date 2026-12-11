@@ -51,11 +51,7 @@ class ErrorCode extends Model
      */
     public static function get(string $code, string $default = 'Невідома помилка'): string
     {
-        if (empty(self::$cache)) {
-            self::loadCache();
-        }
-
-        return self::$cache[$code] ?? $default;
+        return self::all()[$code] ?? $default;
     }
 
     /**
@@ -66,10 +62,14 @@ class ErrorCode extends Model
      */
     public static function add(string $code, string $description): string
     {
-        ErrorCode::updateOrCreate(
-            ['code' => $code],
-            ['description' => $description]
-        );
+        try {
+            ErrorCode::updateOrCreate(
+                ['code' => $code],
+                ['description' => $description]
+            );
+        } finally {
+            self::clear();
+        }
 
         return $description;
     }
@@ -79,6 +79,11 @@ class ErrorCode extends Model
      */
     public static function all($columns = ['*']): array
     {
+        // Transactional reads must not populate a cache that can outlive a rollback.
+        if ((new static())->getConnection()->transactionLevel() > 0) {
+            return ErrorCode::query()->pluck('description', 'code')->toArray();
+        }
+
         if (empty(self::$cache)) {
             self::loadCache();
         }

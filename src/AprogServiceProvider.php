@@ -9,7 +9,7 @@ use Aprog\Console\MakeServiceCommand;
 use Aprog\Services\AccumulatedErrorsService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * AprogServiceProvider
@@ -50,6 +50,8 @@ class AprogServiceProvider extends ServiceProvider
             'telegram'
         );
 
+        $this->mergeConfigFrom(__DIR__ . '/config/aprog.php', 'aprog');
+
         $this->app->singleton(AccumulatedErrorsService::class);
     }
 
@@ -61,6 +63,7 @@ class AprogServiceProvider extends ServiceProvider
     {
         # Публікація конфігів
         $this->publishes([
+            __DIR__ . '/config/aprog.php' => config_path('aprog.php'),
             __DIR__ . '/config/accum.php' => config_path('accum.php'),
             __DIR__ . '/config/gemini.php' => config_path('gemini.php'),
             __DIR__ . '/config/phone.php' => config_path('phone.php'),
@@ -74,12 +77,12 @@ class AprogServiceProvider extends ServiceProvider
 
         # Можливість скопіювати favicon у public проєкту
         $this->publishes([
-            __DIR__ . '/../resources/assets/favicon.png' => public_path('favicon.png'),
+            __DIR__ . '/resources/assets/favicon.png' => public_path('favicon.png'),
         ], 'aprog-favicon');
 
         # Шрифт Aprog
         $this->publishes([
-            __DIR__ . '/../resources/fonts' => public_path('vendor/aprog/fonts'),
+            __DIR__ . '/resources/fonts' => public_path('vendor/aprog/fonts'),
         ], 'aprog-fonts');
 
         # Реєстрація namespace для переглядів
@@ -94,7 +97,7 @@ class AprogServiceProvider extends ServiceProvider
         # Іконка Aprog
         Route::get('/aprog/favicon.png', function (): BinaryFileResponse {
             return response()->file(
-                __DIR__ . '/../resources/assets/favicon.png',
+                __DIR__ . '/resources/assets/favicon.png',
                 [
                     'Content-Type' => 'image/png',
                     'Cache-Control' => 'public, max-age=86400',
