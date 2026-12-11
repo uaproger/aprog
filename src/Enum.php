@@ -18,7 +18,7 @@ class Enum
         self::$enum .= "namespace $namespace;" . PHP_EOL;
         self::$enum .= PHP_EOL;
         self::$enum .= "/**" . PHP_EOL;
-        self::$enum .= " * Aprog Enum" . PHP_EOL;
+        self::$enum .= " * Перелічення Aprog" . PHP_EOL;
         self::$enum .= " * " . PHP_EOL;
         self::$enum .= " * ######################################" . PHP_EOL;
         self::$enum .= " * --- `$name` ---" . PHP_EOL;

@@ -260,8 +260,8 @@ if (!function_exists('guid')) {
             $bytes = substr($hash, 0, 16);
         }
 
-        # UUID version 5 (name-based)
-        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x50); # version 5
+        # UUID версії 5 (на основі імені)
+        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x50); # версія 5
         $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80); # RFC 4122
 
         return vsprintf(
@@ -334,7 +334,7 @@ if (!function_exists('parseCustomMarkup')) {
      */
     function parseCustomMarkup(string $text): string
     {
-        // Escape the input once, before adding any trusted markup.
+        // Екрануємо вхідні дані один раз перед додаванням довіреної розмітки.
         $text = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         do {
             $prefix = 'CODE_' . bin2hex(random_bytes(16)) . '_';
@@ -356,7 +356,7 @@ if (!function_exists('parseCustomMarkup')) {
         $text = preg_replace('/^\* (.+)$/m', '<li style="font-family: Times New Roman, serif; font-weight: 400;">$1</li>', $text);
         $text = strtr($text, $codeBlocks);
 
-        # Wrap in base <div>
+        # Обгортаємо в базовий <div>
         return '<div style="font-family: Times New Roman, serif; font-weight: 400;">' . $text . '</div>';
     }
 }
@@ -508,14 +508,14 @@ if (!function_exists('sanitize_quotes')) {
         $charsToRemove = [
             '"',  # ASCII "
             "'",  # ASCII '
-            '‘',  # U+2018 left single quotation mark
-            '’',  # U+2019 right single quotation mark
-            '“',  # U+201C left double quotation mark
-            '”',  # U+201D right double quotation mark
-            '„',  # U+201E double low-9 quotation mark
-            '«',  # U+00AB left-pointing double angle quote
-            '»',  # U+00BB right-pointing double angle quote
-            '`',  # backtick
+            '‘',  # U+2018 ліва одинарна лапка
+            '’',  # U+2019 права одинарна лапка
+            '“',  # U+201C ліва подвійна лапка
+            '”',  # U+201D права подвійна лапка
+            '„',  # U+201E нижня подвійна лапка
+            '«',  # U+00AB ліва кутова подвійна лапка
+            '»',  # U+00BB права кутова подвійна лапка
+            '`',  # зворотний апостроф
         ];
 
         return str_replace($charsToRemove, '', $value);
@@ -666,7 +666,7 @@ if (!function_exists('route_logs')) {
  * Copyright (c) 2026 AlexProger.
  */
 if (!function_exists('route_log_path')) {
-    /** Resolve an existing log file inside the canonical logs directory. */
+    /** Знайти наявний файл журналу в канонічному каталозі журналів. */
     function route_log_path(?string $filename): string
     {
         if (!$filename || str_contains($filename, '/') || str_contains($filename, "\\") ||

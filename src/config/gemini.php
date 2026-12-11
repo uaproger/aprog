@@ -9,7 +9,7 @@ return [
      |--------------------------------------------------------------------------
      |
      | Ключ є обов'язковим, його можна отримати на офіційній сторінці від `google`
-     | Official docs - https://ai.google.dev/gemini-api/docs
+     | Офіційна документація - https://ai.google.dev/gemini-api/docs
      |
      */
     'key' => env('GEMINI_KEY'),

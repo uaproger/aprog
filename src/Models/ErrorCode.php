@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * class ErrorCode
+ * клас ErrorCode
  *
  * --------------------------------------------------------------------------
  *                              Модель ErrorCode
@@ -79,7 +79,7 @@ class ErrorCode extends Model
      */
     public static function all($columns = ['*']): array
     {
-        // Transactional reads must not populate a cache that can outlive a rollback.
+        // Читання в транзакції не має заповнювати кеш, який може пережити її відкат.
         if ((new static())->getConnection()->transactionLevel() > 0) {
             return ErrorCode::query()->pluck('description', 'code')->toArray();
         }

@@ -11,7 +11,7 @@ use Throwable;
  * --- Слава Україні 🇺🇦 ---
  *
  * --------------------------------------------------------------------------
- *  TelegramService — Повноцінний сервіс для Telegram Bot API для надсилання повідомлень (text)
+ *  TelegramService — Повноцінний сервіс для Telegram Bot API для надсилання текстових повідомлень
  * --------------------------------------------------------------------------
  *
  * Copyright (c) 2025 AlexProger
@@ -37,8 +37,8 @@ class Telegram
     protected function request(string $method, array $params): array
     {
         $url = "https://api.telegram.org/bot{$this->botToken}/{$method}";
-        // Sending a message is not idempotent: a failed response can still mean
-        // Telegram received it, so do not issue a second request automatically.
+        // Надсилання повідомлення не є ідемпотентним: помилка відповіді може означати, що
+        // Telegram отримав повідомлення, тому не повторюємо запит автоматично.
         $params = array_filter($params, fn($v) => !is_null($v));
 
         try {
@@ -53,7 +53,7 @@ class Telegram
             return $data;
         }
 
-        // Responses and exceptions may contain tokens or message contents.
+        // Відповіді та винятки можуть містити токени або текст повідомлень.
         blockLogError('Telegram API: запит завершився помилкою (HTTP ' . $response->status() . ').');
         throw new RuntimeException('Telegram API повернув помилку');
     }

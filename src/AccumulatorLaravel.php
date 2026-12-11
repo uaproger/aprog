@@ -21,7 +21,7 @@ class AccumulatorLaravel
         self::$accumulator .= "namespace $namespace;" . PHP_EOL;
         self::$accumulator .= PHP_EOL;
         self::$accumulator .= "/**" . PHP_EOL;
-        self::$accumulator .= " * Aprog Accumulator Laravel" . PHP_EOL;
+        self::$accumulator .= " * Накопичувач Aprog для Laravel" . PHP_EOL;
         self::$accumulator .= " * " . PHP_EOL;
         self::$accumulator .= " * ######################################" . PHP_EOL;
         self::$accumulator .= " * --- Клас `$name` для накопичення даних ---" . PHP_EOL;

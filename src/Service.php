@@ -18,7 +18,7 @@ class Service
         self::$service .= "namespace $namespace;" . PHP_EOL;
         self::$service .= PHP_EOL;
         self::$service .= "/**" . PHP_EOL;
-        self::$service .= " * Aprog Service" . PHP_EOL;
+        self::$service .= " * Сервіс Aprog" . PHP_EOL;
         self::$service .= " * " . PHP_EOL;
         self::$service .= " * ######################################" . PHP_EOL;
         self::$service .= " * --- Клас `$name` для розробки сервісу ---" . PHP_EOL;
@@ -37,7 +37,7 @@ class Service
         self::$service .= PHP_EOL;
         self::$service .= "    public function method()" . PHP_EOL;
         self::$service .= "    {" . PHP_EOL;
-        self::$service .= "        # code..." . PHP_EOL;
+        self::$service .= "        # код..." . PHP_EOL;
         self::$service .= "    }" . PHP_EOL;
         self::$service .= "}" . PHP_EOL;
 

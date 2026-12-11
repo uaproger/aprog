@@ -28,7 +28,7 @@ class Property
         self::$property .= "use $use\\Kernel;" . PHP_EOL;
         self::$property .= PHP_EOL;
         self::$property .= "/**" . PHP_EOL;
-        self::$property .= " * Aprog Service" . PHP_EOL;
+        self::$property .= " * Сервіс Aprog" . PHP_EOL;
         self::$property .= " * " . PHP_EOL;
         self::$property .= " * ######################################" . PHP_EOL;
         self::$property .= " * --- Клас `$name` для оголошення property ---" . PHP_EOL;
@@ -38,7 +38,7 @@ class Property
         self::$property .= " */" . PHP_EOL;
         self::$property .= "class $name extends Kernel" . PHP_EOL;
         self::$property .= "{" . PHP_EOL;
-        self::$property .= "    # Приклади properties" . PHP_EOL;
+        self::$property .= "    # Приклади властивостей" . PHP_EOL;
         self::$property .= "    # public int \$number = 0;" . PHP_EOL;
         self::$property .= "    # public ?string \$string = null;" . PHP_EOL;
         self::$property .= "    # public bool \$boolean = false;" . PHP_EOL;

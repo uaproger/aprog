@@ -3,7 +3,7 @@
 namespace Aprog\Exceptions;
 
 /**
- * class SetAprog
+ * клас SetAprog
  *
  * --------------------------------------------------------------------------
  *  `SetAprog`
@@ -19,7 +19,7 @@ class SetAprog
      * --------------------------------------------------------------------------
      *
      * @param string $class — повне ім’я класу з namespace.
-     * @param string $method — назва методу, який викликається (Attention: метод має повертати `new AprogException()`).
+     * @param string $method — назва методу, який викликається (Увага: метод має повертати `new AprogException()`).
      * @param array $params — параметри для методу.
      * @param string $type — 'static' або 'instance'.
      * @return AprogException
