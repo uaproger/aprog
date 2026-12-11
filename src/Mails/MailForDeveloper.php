@@ -7,7 +7,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Aprog Mail
+ * Пошта Aprog
  *
  * --------------------------------------------------------------------------
  *                               MailForDeveloper

@@ -5,7 +5,7 @@ namespace Aprog\Properties\Items;
 use Aprog\Properties\Kernel;
 
 /**
- * Aprog Service
+ * Сервіс Aprog
  *
  * --------------------------------------------------------------------------
  *  Клас `TelegramDataProperty` для оголошення property

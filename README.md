@@ -1,444 +1,213 @@
-![aprog](/src/resources/assets/favicon.png)
-# aprog
+# aprog — утиліти для Laravel
 
-### 🇺🇦 Kyiv / Ukraine
+`uaproger/aprog` — PHP-бібліотека для Laravel-застосунків. Вона додає генератори класів, обгортку для вкладених даних, накопичення помилок і логів, таймери, шаблон листа для розробника та опційні інтеграції з Telegram і Gemini. Вебконсоль призначена для операторів застосунку з окремим дозволом.
 
-**aprog** — допоміжна бібліотека для Laravel, що об'єднує набір багаторазових компонентів, хелперів, сервісів та Artisan-команд для спрощення й прискорення розробки застосунків.
+- [Встановлення](#встановлення)
+- [Приклади використання](#приклади-використання)
+- [Генератори Artisan](#генератори-artisan)
+- [Налаштування](#налаштування)
+- [Доступ до вебконсолі](#доступ-до-вебконсолі)
+- [Ресурси й шаблон листа](#ресурси-й-шаблон-листа)
+- [Перевірка змін](#перевірка-змін)
+- [Повний довідник API](docs/reference.md)
 
-Бібліотека створювалася як набір інструментів для роботи з `Properties`, але з часом значно розширилася та перетворилася на універсальний набір допоміжних засобів для Laravel-проєктів.
+## Встановлення
 
-Основна мета **aprog** — винести повторювану службову логіку в готові компоненти, які можна використовувати в різних проєктах без необхідності реалізовувати однаковий функціонал знову.
+Потрібні PHP 8.1 або новіший, розширення `ctype`, Composer і Laravel-застосунок для можливостей, які залежать від Laravel. Маніфест фіксує мінімальний PHP і розширення. Для розвідки сумісності звіряйте також вимоги вашого Laravel-застосунку та перевіряйте його lockfile.
 
-Серед можливостей бібліотеки:
+У корені застосунку:
 
-- генерація `Properties`;
-- генерація `Services`;
-- генерація `Accumulators`;
-- генерація `Enums`;
-- безпечна робота з масивами та об'єктами;
-- накопичення й обробка помилок;
-- структуроване логування;
-- робота з логами застосунку;
-- надсилання повідомлень у Telegram;
-- формування листів про помилки для розробників;
-- генерація GUID;
-- вимірювання часу виконання коду;
-- моніторинг використання пам'яті;
-- допоміжні функції для типових задач Laravel-проєктів.
-
----
-
-## Packagist
-
-```shell
-https://packagist.org/packages/uaproger/aprog
-```
-
----
-
-# Installation
-
-**aprog** requires PHP >= 8.1.
-
-Install the package via Composer:
-
-```shell
+```sh
 composer require uaproger/aprog
+php artisan package:discover
 ```
 
----
+Laravel підключає `Aprog\AprogServiceProvider` через Composer autodiscovery. Провайдер реєструє команди Artisan, маршрути, міграцію, конфігурацію та простір імен Blade `aprog::`. Composer автозавантажує класи з простору імен `Aprog\` та глобальні хелпери.
 
-# Basic Usage
+Для каталогу кодів помилок застосуйте міграції у своєму звичайному циклі розгортання. Для першої перевірки використайте окрему тестову БД:
 
-## Property
-
-Створення нового класу `Property`:
-
-```shell
-php artisan make:property <name>
+```sh
+php artisan migrate
+php artisan migrate:status
 ```
 
-Приклад:
+Міграція пакета створює таблицю `error_codes` і викликає сідер початкових кодів. Базові хелпери форматування, обгортка даних і таймери окремої міграції не потребують.
 
-```shell
-php artisan make:property User
+Пакет доступний на [Packagist](https://packagist.org/packages/uaproger/aprog). У застосунку фіксуйте версію через `composer.lock`.
+
+## Приклади використання
+
+### Вкладені дані
+
+```php
+$data = [
+    'order' => ['number' => 42, 'customer' => ['name' => 'Олена']],
+];
+
+$customerName = wrap($data)->path('order.customer.name', 'Невідомий клієнт');
+$orderNumber = wrap($data)->get('order')->val('number');
+$article = zerosArticle($orderNumber, 5);
 ```
 
----
+`wrap()` повертає `ArrWrapper`. Метод `get()` повертає нову обгортку, а `path()` та `val()` повертають значення. Використовуйте `path()` для шляху з крапками, а `arr()` для читання одного ключа без обгортки. У довіднику описано різницю між відсутнім ключем і значенням `null`.
 
-## Service
+### Таймер і логування
 
-Створення нового сервісу:
+Для `timeStart()`, `timeStop()` і `tm()` з таймером потрібен `phpunit/php-timer` у застосунку. Aprog сам пакета не встановлює. Перевірте наявність командою `composer show phpunit/php-timer`. Якщо використовуєте таймер поза тестами, відповідна залежність має бути доступна й без dev-пакетів. Для `bugger()` і `checkMemory()` таймер не потрібен.
 
-```shell
-php artisan make:service <name>
+```php
+$timer = timeStart();
+
+$log = bugger('stage', 'Перевірка даних', channel: 'import');
+$log->add('elapsed', timeStop($timer));
+$log->print();
 ```
 
-Приклад:
+`timeStop()` повертає рядок із `Duration::asString()`. Формат визначає встановлена версія таймера. `bugger()` накопичує записи за назвою групи, `print()` виводить їх через Laravel Log і очищає накопичувач. Назва групи накопичувача не задає канал Laravel Log. `debugException($exception)` додає повідомлення й частину трасування. Перед логуванням прибирайте з контексту секрети та персональні дані.
 
-```shell
-php artisan make:service Payment
+### Коди помилок
+
+```php
+use Aprog\Models\ErrorCode;
+
+ErrorCode::add('IMPORT_EMPTY', 'Файл імпорту порожній');
+$description = ErrorCode::get('IMPORT_EMPTY', 'Невідома помилка');
 ```
 
----
+`add()` створює або оновлює запис у БД. `get()` читає опис з кешу моделі й повертає передане резервне повідомлення для відсутнього коду. Після зовнішнього запису в таблицю, наприклад через іншу модель, викличте `ErrorCode::clear()` у процесі, де потрібно перечитати дані.
 
-## Accumulator
+## Генератори Artisan
 
-Створення нового `Accumulator`.
+Запускайте генератори з кореня Laravel-застосунку. Назву класу підставляйте відповідно до його призначення.
 
-### Default version
+| Команда | Результат за типовими шляхами |
+| --- | --- |
+| `php artisan make:property ImportOptions` | Клас у `app/Properties/Items` і базовий `app/Properties/Kernel.php`, якщо його ще немає. |
+| `php artisan make:service ImportService` | Клас у `app/Services` зі статичним методом `init()`. |
+| `php artisan make:accumulator ImportResult` | Клас зі статичним екземпляром у `app/Accumulators`. |
+| `php artisan make:accumulator ImportScope --l` | Клас у `app/Accumulators`, який отримує екземпляр через контейнер Laravel. Для спільного екземпляра зареєструйте його вручну як singleton. |
+| `php artisan make:enum ImportStatus` | Рядковий enum у `app/Enums`. |
+| `php artisan make:enum ImportCode --i` | Цілочисельний enum у `app/Enums`. |
 
-```shell
-php artisan make:accumulator <name>
+Після генерації перегляньте зміни через `git diff` і заповніть шаблони логікою застосунку. Пакет реєструє власну команду `make:enum`, тому в Laravel із вбудованою однойменною командою звіряйте фактичні опції через `php artisan help make:enum`.
+
+## Налаштування
+
+Базові налаштування провайдер підключає автоматично. Опублікуйте файли, якщо потрібно змінити параметри в застосунку:
+
+```sh
+php artisan vendor:publish --provider='Aprog\AprogServiceProvider' --tag=config
 ```
 
-### Laravel version
+| Файл або ключ | Що налаштовує |
+| --- | --- |
+| `config/aprog.php` | `console.ability` — назва Laravel Gate, `console.middleware` — додаткові middleware застосунку. |
+| `config/accum.php` | `locales` — локалі для `Aprog\Helpers\Lang::translations()`. Типово `uk` і `en`. |
+| `config/phone.php` | `codes` для `isPhone()`. Без опублікованої конфігурації хелпер використовує код `380`. |
+| `config/gemini.php` | Ключ, endpoint і політика зберігання історії Gemini. |
+| `config/telegram.php` | Токен бота, типовий ID чату й дозволені режими розмітки. |
+| `config/app.php` застосунку | Опційні `log.alphabet` і `log.length` для ідентифікаторів записів `LogAccumulator`. |
 
-Laravel-версія потребує реєстрації в Service Provider:
+Наявні локальні зміни в конфігурації звіряйте з файлами пакета перед використанням `vendor:publish --force`.
 
-```shell
-php artisan make:accumulator <name> --l
+### Telegram
+
+| Змінна | Призначення |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | Токен бота. Потрібен для інтеграції, якщо не передаєте токен явно в `telegram()`. |
+| `TELEGRAM_USER_ID` | Типовий ID чату. Можна замінити аргументом `chatId` конкретного виклику. |
+
+```php
+$response = telegram()->message('Імпорт завершено');
 ```
 
----
+Успішний виклик повертає декодовану відповідь API з `ok: true`. Помилка відправлення передається як `AprogException`. Метод не повторює відправлення автоматично після неоднозначного мережевого збою. Для локальних тестів використовуйте `Http::fake()` і синтетичні дані.
 
-## Enum
+### Gemini
 
-Створення нового `Enum`.
+| Змінна | Призначення |
+| --- | --- |
+| `GEMINI_KEY` | Ключ API, потрібний для інтеграції. |
+| `GEMINI_URL` | Опційний endpoint із заповнювачем `{key}`. |
+| `GEMINI_LIFE_DURATION` | Час зберігання історії в хвилинах. Використовується, коли `gemini.life.forever` вимкнено. |
 
-### String Enum
+```php
+use Aprog\Services\Gemini;
 
-Використовується за замовчуванням:
-
-```shell
-php artisan make:enum <name>
+$userId = 'demo-user-42';
+$chat = new Gemini($userId);
+$response = $chat->ask('Поясни цей приклад PHP українською');
 ```
 
-### Integer Enum
+Історія зберігається через Laravel Cache за переданим ідентифікатором. Для окремих розмов використовуйте окремі стабільні ідентифікатори. У типовій конфігурації історія зберігається без обмеження строку. Метод `reset()` очищає історію цього ідентифікатора. Відповідь HTTP з помилкою або відсутнім текстом повертає `[No response]` без додавання невдалої взаємодії в кеш. Відсутній ключ спричиняє помилку конфігурації. Політику кешування задавайте відповідно до того, які дані користувачі можуть надсилати в чат.
 
-```shell
-php artisan make:enum <name> --i
+Значення ключів і токенів задавайте в приватному оточенні або сховищі секретів.
+
+## Доступ до вебконсолі
+
+| Маршрут | Призначення |
+| --- | --- |
+| `GET /aprog/console` | Сторінка вебконсолі. |
+| `POST /aprog/console/run` | Виконання дозволеної команди. Застосовуються вебсесія, CSRF і та сама перевірка доступу. |
+| `GET /aprog/favicon.png` | Публічний favicon пакета. |
+
+Обидва маршрути консолі вимагають автентифікованого користувача й дозволу Laravel Gate. Без дозволу вони повертають `403`. Типова ability — `viewAprogConsole`. Реєструйте її в застосунку й надавайте лише операторам із правом виконувати команди.
+
+Наприклад, якщо в застосунку вже визначено окреме право `operateInfrastructure`, додайте в `AppServiceProvider::boot()`:
+
+```php
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
+
+Gate::define(
+    'viewAprogConsole',
+    static fn (User $user): bool => $user->can('operateInfrastructure'),
+);
 ```
 
----
+Замість `operateInfrastructure` використайте чинне право свого застосунку. Власну назву Gate вкажіть у `aprog.console.ability`. Для вибору guard або додаткової політики використайте `aprog.console.middleware`. Із чинною конфігурацією `can:viewAprogConsole` додатково перейменовувати ability не потрібно. Після змін конфігурації перевірте кеш маршрутів і конфігурації за процедурою розгортання свого застосунку.
 
-# Configuration
+У браузері введіть `help`. Консоль підтримує діагностику `about`, `routes`, `php -v` і обмежений набір Artisan та Composer. Для команд Laravel і Composer на сервері мають бути відповідні CLI-програми. Composer запускається з кореня застосунку з `--no-scripts` і `--no-plugins`. Операції на кшталт міграцій виконуються зі справжньою конфігурацією застосунку. Перед дозволом доступу перевірте конфігурацію БД і права оператора. Для повного доступу до Artisan використовуйте CLI проєкту.
 
-## Lang translations
+## Ресурси й шаблон листа
 
-Для використання конфігурації `Lang::translations()` опублікуйте конфіг бібліотеки:
+| Що опублікувати | Тег | Результат |
+| --- | --- | --- |
+| Конфігурація | `config` | Файли пакета в `config/`. |
+| Лист розробнику | `views` | `resources/views/emails/for_developer.blade.php`. |
+| Favicon | `aprog-favicon` | `public/favicon.png`. |
+| Шрифти | `aprog-fonts` | `public/vendor/aprog/fonts/aprog/` із CSS і файлами шрифту. |
 
-```shell
-php artisan vendor:publish --provider="Aprog\AprogServiceProvider" --tag=config
-```
+Для редагування шаблона листа опублікуйте `views`. Сам `MailForDeveloper` використовує `emails.for_developer` застосунку. Налаштуйте Laravel Mail і адресу `mail.developer` або передайте адресу в `mail_for_developer()`. Хелпер повертає Mailable, який потім можна передати в `Mail::send()`.
 
----
-
-## MailForDeveloper View
-
-Для публікації Blade View, що використовується `MailForDeveloper`:
-
-```shell
-php artisan vendor:publish --provider="Aprog\AprogServiceProvider" --tag=views
-```
-
----
-
-# Favicon
-
-Бібліотека містить власний `favicon.png`, який може використовуватися безпосередньо з пакета або бути опублікований у Laravel-проєкт.
-
-Для публікації favicon:
-
-```shell
+```sh
+php artisan vendor:publish --provider='Aprog\AprogServiceProvider' --tag=views
 php artisan vendor:publish --tag=aprog-favicon
-```
-
-Якщо favicon уже існує та його потрібно перезаписати:
-
-```shell
-php artisan vendor:publish --tag=aprog-favicon --force
-```
-
-Після публікації favicon можна використовувати у Blade:
-
-```blade
-<link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-```
-
-# Font
-
-**aprog** використовує шрифт [Poppins](https://fonts.google.com/specimen/Poppins) як основний шрифт бренду.
-
-**Poppins** — геометричний sans-serif шрифт із сімейства Google Fonts, розроблений Indian Type Foundry.
-
-Для публікації шрифтів:
-
-```shell
 php artisan vendor:publish --tag=aprog-fonts
 ```
 
-Підключіть опублікований CSS у Blade:
+Приклад для Blade:
 
 ```blade
+<link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 <link rel="stylesheet" href="{{ asset('vendor/aprog/fonts/aprog/aprog.css') }}">
 ```
 
-Після підключення:
-```css
-body {
-    font-family: 'Aprog', sans-serif;
-}
-```
-Для логотипу та елементів бренду aprog рекомендована вага:
-```css
-.aprog-logo {
-    font-family: 'Aprog', sans-serif;
-    font-weight: 300;
-}
+CSS реєструє сімейство `Aprog` із вагами 300, 400 і 500. Без публікації favicon можна отримати через іменований маршрут `aprog.favicon`.
+
+## Перевірка змін
+
+У репозиторії пакета:
+
+```sh
+composer validate --strict
+find src -type f -name '*.php' -exec php -l {} \;
 ```
 
----
+У тестовому Laravel-застосунку встановіть перевірену ревізію пакета. Перевірте discovery, міграцію на окремій БД, генератори, публікацію ресурсів та відкриття обох маршрутів консолі для гостя, користувача без дозволу й оператора. Запустіть suite застосунку. При зміні Telegram або Gemini перевірте успішну й помилкову відповіді через HTTP fake.
 
-# Helpers
+Окремого PHPUnit suite у репозиторії пакета поки немає. Зафіксовані версії та сценарії споживачів перевіряйте в їхніх репозиторіях.
 
-**aprog** містить набір глобальних helper-функцій для типових задач Laravel-проєктів.
+## Ліцензія
 
-### `code_location()`
-
-Дозволяє отримати файл та номер рядка поточного місця виконання коду.
-
-### `arr()`
-
-Безпечне отримання значень із масиву або об'єкта.
-
-### `object()`
-
-Формує об'єкт із масиву або створює порожній об'єкт.
-
-### `mail_for_developer()`
-
-Дозволяє сформувати та відправити `MailForDeveloper`.
-
-### `mail_content_exception()`
-
-Формує контент для тіла листа з інформацією про exception.
-
-### `guid()`
-
-Генерує новий GUID.
-
-При передачі даних дозволяє отримувати детермінований GUID для однакового набору вхідних даних.
-
-### `blockLogError()`
-
-Допоміжна функція для структурованого логування помилок.
-
-### `blockInfo()`
-
-Формує структурований інформаційний блок у логах.
-
-### `blockExceptionError()`
-
-Формує структурований блок логування exception.
-
-### `zerosArticle()`
-
-Допоміжна функція для роботи з артикулами.
-
-### `exception()`
-
-Викликає клас `SetAprog` та його метод `exception`, який своєю чергою викликає переданий клас і метод.
-
-### `telegram()`
-
-Дозволяє надсилати повідомлення у Telegram-групи.
-
-### `checkMemory()`
-
-Дозволяє отримати інформацію про поточне та пікове використання пам'яті під час виконання запиту.
-
-### `bugger()`
-
-Дозволяє накопичувати логові повідомлення та виводити їх через `blockInfo()` однією структурованою групою.
-
-### `route_logs()`
-
-Отримання списку всіх логів.
-
-### `route_log()`
-
-Отримання конкретного лога.
-
-### `route_remove_log()`
-
-Видалення конкретного лога.
-
-### `isPhone()`
-
-Проста перевірка коректності номера телефону.
-
-### `uniqueBrowser()`
-
-Дозволяє отримати унікальний ID браузера користувача.
-
-### `ip()`
-
-Отримання IP-адреси користувача.
-
-### `timeStart()`
-
-Запускає таймер для вимірювання часу виконання коду.
-
-### `timeStop()`
-
-Зупиняє таймер та повертає час виконання у форматі:
-
-```text
-00:00:00.000
-```
-
----
-
-# Components
-
-## ArrWrapper
-
-Бібліотека містить клас `ArrWrapper` та helper-функцію:
-
-```php
-wrap()
-```
-
-Вони призначені для безпечної роботи з вкладеними структурами даних та дозволяють зручніше отримувати значення з масивів і об'єктів.
-
----
-
-## Accumulated Errors
-
-**aprog** містить сервіс накопичення помилок, який дозволяє збирати помилки під час виконання операції та централізовано працювати з ними.
-
----
-
-## MailForDeveloper
-
-Клас `MailForDeveloper` призначений для формування листів з інформацією про помилки для розробників.
-
-Разом із helper-функціями:
-
-```php
-mail_for_developer()
-mail_content_exception()
-```
-
-він спрощує формування повідомлень про exception та інші помилки застосунку.
-
----
-
-## ErrorCodes
-
-Бібліотека містить:
-
-- модель `ErrorCodes`;
-- migration;
-- seeder.
-
-Це дозволяє централізовано працювати з кодами помилок у Laravel-застосунках.
-
----
-
-# Philosophy
-
-**aprog** створюється як набір практичних інструментів, які виникають із реальних задач Laravel-проєктів.
-
-Якщо певний код або підхід доводиться повторювати в різних проєктах — він може стати частиною **aprog**.
-
-Бібліотека продовжує розвиватися та поповнюватися новими компонентами, сервісами, хелперами й інструментами.
-
----
-
-## Aprog Console
-
-Обидва маршрути консолі вимагають автентифікованого користувача й дозволу Laravel Gate. За замовчуванням використовується ability `viewAprogConsole`. Визначте її в застосунку та дозволяйте доступ лише операторам, які мають право запускати команди застосунку. Без дозволу консоль повертає `403`.
-
-Щоб використати іншу ability або додати middleware, опублікуйте конфігурацію й налаштуйте `config/aprog.php`:
-
-```shell
-php artisan vendor:publish --provider="Aprog\AprogServiceProvider" --tag=config
-```
-
-Ключ `console.ability` задає назву Gate. Ключ `console.middleware` додає middleware хоста, наприклад для вибору guard. Чинні конфігурації з `can:viewAprogConsole` продовжують працювати.
-
-Сторінка `/aprog/console` приймає команди у форматах `php artisan …` і `artisan …`. Введи `help`, щоб переглянути довідку вебконсолі.
-
-| Команди | Підтримка у браузері |
-|---|---|
-| Класи команд у просторі імен застосунку (типово `App\\`) | Зареєстровані команди приймають свої аргументи й опції, наприклад `php artisan download:services --offset=10`, якщо застосунок визначає цю команду. |
-| Вбудовані команди Laravel | `list`, `route:list`, `optimize:clear`, `migrate` і `migrate:status` приймаються без додаткових опцій. |
-| Composer | `install`, `dump-autoload` (скорочено `du`), `show`, `depends` (`why`), `outdated`, `audit`, `check-platform-reqs`, `validate`, `licenses`, `list`, `--version`. |
-
-Наприклад, `composer install --no-dev -o` встановлює залежності, а `composer du -o` перебудовує оптимізований автозавантажувач. Вебконсоль запускає Composer з кореня проєкту з `--no-scripts` та `--no-plugins`. Laravel-хуки з `composer.json`, зокрема `post-autoload-dump`, автоматично не виконуються. Ліміт дочірнього процесу Composer становить 300 секунд. HTTP-сервер може завершити запит раніше.
-
-Команда `php artisan list` показує реєстр Laravel, який включає також команди поза переліком вебконсолі. Для доступу до всього реєстру відкрий термінал у корені Laravel-застосунку або в його PHP-контейнері. У проєкті з Sail можна викликати Artisan через `./vendor/bin/sail artisan`.
-
----
-
-# English
-
-**aprog** is a utility library for Laravel that provides a collection of reusable components, helpers, services, and Artisan commands designed to simplify and speed up application development.
-
-The library originally started as a set of tools for creating and working with `Properties`, but over time it has evolved into a broader toolkit for Laravel projects.
-
-The main goal of **aprog** is to move repetitive application and infrastructure logic into reusable components that can be shared across multiple projects.
-
-### Key Features
-
-- `Properties`, `Services`, `Accumulators`, and `Enums` generators;
-- safe access to nested arrays and objects;
-- error accumulation and centralized error handling;
-- structured application logging;
-- log management utilities;
-- Telegram notifications;
-- developer error reporting with `MailForDeveloper`;
-- random and deterministic GUID generation;
-- execution-time measurement;
-- memory usage monitoring;
-- reusable helper functions for common Laravel development tasks;
-- additional Artisan commands and development utilities.
-
-> Built for Laravel projects where the same utility code should not have to be written twice.
-
----
-
-# 🇺🇦
-
-> Козацькому роду, нема переводу!  
-> Слава Україні 🇺🇦
-
----
-
-# License
-
-MIT License
-
-Copyright (c) 2026 AlexProger
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-*&copy; AlexProger 2026*
+[MIT](LICENSE).

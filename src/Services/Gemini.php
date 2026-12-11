@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * class GeminiService
+ * клас GeminiService
  *
  * --------------------------------------------------------------------------
- *                               Chat Gemini AI
+ *                               Чат Gemini AI
  * --------------------------------------------------------------------------
  *
  * Copyright (c) 2025 AlexProger.

@@ -56,7 +56,7 @@ class AprogServiceProvider extends ServiceProvider
     }
 
     /**
-     * --- Boot ---
+     * --- Завантаження ---
      * @return void
      */
     public function boot()
