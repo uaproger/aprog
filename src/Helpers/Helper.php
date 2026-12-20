@@ -3,6 +3,7 @@
 use Aprog\Exceptions\AprogException;
 use Aprog\Exceptions\SetAprog;
 use Aprog\Mails\MailForDeveloper;
+use Aprog\Prg\PrgInput;
 use Aprog\Services\AccumulatedErrorsService;
 use Aprog\Services\ArrWrapper;
 use Aprog\Services\Gemini;
@@ -62,6 +63,14 @@ if (!function_exists('arr')) {
             return $array->$key ?? $default;
         }
         return null;
+    }
+}
+
+if (!function_exists('prg')) {
+    /** Створює конвертер для тексту JSON або PRG1. */
+    function prg(string|Stringable $text = ''): PrgInput
+    {
+        return new PrgInput((string) $text);
     }
 }
 

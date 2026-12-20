@@ -20,6 +20,13 @@
 
 Див. [Helper.php](../src/Helpers/Helper.php).
 
+## PRG1
+
+- `prg($json)->enc()` перетворює JSON у PRG1. Приведіть результат до рядка або викличте `->file($path)`, щоб записати й повернути текст PRG1.
+- `prg($text)->dec()` перетворює PRG1 на мінімізований JSON. `prg()->file($path)->dec()` спершу читає його з диска.
+- Приведіть результат `dec()` до рядка для отримання JSON або викличте `->toArray()` для кореневого об’єкта чи масиву.
+- `Aprog\Prg::fromJson($json)` і `Aprog\Prg::toJson($prg)` перетворюють текст між форматами без округлення числових літералів. Помилки формату спричиняють `InvalidArgumentException`. Помилки файлових операцій спричиняють `RuntimeException`.
+
 ## Обгортка даних
 
 `wrap(mixed $array = [], string|int|null $key = null, mixed $default = null): ArrWrapper` створює [ArrWrapper](../src/Services/ArrWrapper.php). З ключем одразу викликає `get`. Методи `get`, `map`, `filter`, `pluck`, `sort`, `slice`, `set` і `update` повертають нову обгортку, не змінюючи початкову.

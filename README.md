@@ -51,6 +51,29 @@ $article = zerosArticle($orderNumber, 5);
 
 `wrap()` повертає `ArrWrapper`. Метод `get()` повертає нову обгортку, а `path()` та `val()` повертають значення. Використовуйте `path()` для шляху з крапками, а `arr()` для читання одного ключа без обгортки. У довіднику описано різницю між відсутнім ключем і значенням `null`.
 
+### Формат PRG1
+
+Хелпер `prg()` перетворює текст JSON у PRG1 і назад. Він доступний через Composer і працює без Laravel.
+
+```php
+$prg = prg('{"project":{"name":"My format"}}')->enc();
+$json = (string) prg($prg)->dec();
+$arr = prg($prg)->dec()->toArray();
+$prgText = prg($json)->enc()->file('path/project.prg');
+$jsonFromFile = (string) prg()->file('path/project.prg')->dec();
+$arrFromFile = prg()->file('path/project.prg')->dec()->toArray();
+```
+
+`enc()` повертає об’єкт, який можна привести до рядка PRG1 або передати у `prg($prg)->dec()`. Метод `file($path)` створює або замінює файл у наявному каталозі й повертає записаний текст. Помилка запису спричиняє `RuntimeException`.
+
+`prg()->file($path)` читає наявний файл як вхідні дані для `dec()`. Помилка читання спричиняє `RuntimeException`.
+
+Результат `dec()` можна привести до мінімізованого JSON-рядка зі збереженням запису чисел. `toArray()` повертає PHP-масив для кореневого об’єкта або масиву. Цілі числа за межами діапазону PHP зберігаються як рядки. Для кореневого скаляра `toArray()` спричиняє `UnexpectedValueException`.
+
+Для прямого перетворення тексту також доступні `Aprog\Prg::fromJson()` і `Aprog\Prg::toJson()`. Некоректний синтаксис, невідомі коди словника й повторювані ключі спричиняють `InvalidArgumentException`.
+
+Перевірки конвертера запускаються командою `php tests/prg.php`.
+
 ### Таймер і логування
 
 Для `timeStart()`, `timeStop()` і `tm()` з таймером потрібен `phpunit/php-timer` у застосунку. Aprog сам пакета не встановлює. Перевірте наявність командою `composer show phpunit/php-timer`. Якщо використовуєте таймер поза тестами, відповідна залежність має бути доступна й без dev-пакетів. Для `bugger()` і `checkMemory()` таймер не потрібен.
