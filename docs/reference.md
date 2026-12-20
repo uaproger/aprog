@@ -20,6 +20,14 @@
 
 Див. [Helper.php](../src/Helpers/Helper.php).
 
+## PRG1 та PRG2
+
+- `Aprog\Prg::fromJson($json, $version = 1)` повертає текст PRG. Передайте версію 2, щоб створити PRG2. `Aprog\Prg::toJson($prg)` визначає версію за заголовком і повертає мінімізований JSON.
+- `prg($json)->enc(2)->file($path)` записує PRG2. Метод `file` додає `.prg`, коли розширення бракує. Виклик `prg()->file($path)->dec()` читає будь-яку підтримувану версію.
+- Результат `dec` можна привести до JSON-рядка. `toArray` перетворює кореневий масив або об’єкт на масив PHP і зберігає великі цілі поза діапазоном PHP як рядки.
+
+[Специфікація PRG2](prg2.md).
+
 ## Обгортка даних
 
 `wrap(mixed $array = [], string|int|null $key = null, mixed $default = null): ArrWrapper` створює [ArrWrapper](../src/Services/ArrWrapper.php). З ключем одразу викликає `get`. Методи `get`, `map`, `filter`, `pluck`, `sort`, `slice`, `set` і `update` повертають нову обгортку, не змінюючи початкову.
