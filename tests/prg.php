@@ -100,4 +100,42 @@ rejects(static fn () => Prg::fromJson("\xFF"));
 rejects(static fn () => Prg::toJson("PRG1\n\nkey:@99"));
 rejects(static fn () => Prg::toJson("PRG1\n1=a\n\n@1:1\na:2"));
 
-echo "Перевірки PRG1 пройшли.\n";
+equal("PRG2\n\n{\"name\":\"Ola\"}", Prg::fromJson('{"name":"Ola"}', 2));
+equal($json, Prg::toJson(Prg::fromJson($json, 2)));
+equal($deep, Prg::toJson(Prg::fromJson($deep, 2)));
+
+$row = '{"product_name":"Настільна лампа","unit_price":470}';
+$json = '[' . implode(',', array_fill(0, 4, $row)) . ']';
+$prg2 = "PRG2\n#1=[\"product_name\",\"unit_price\"]\n@1=\"Настільна лампа\"\n\n#1{[@1,@1,@1,@1],[470,470,470,470]}";
+equal($prg2, (string) prg($json)->enc(2));
+equal($json, (string) prg($prg2)->dec());
+equal($json, Prg::toJson(str_replace("\n", "\r\n", $prg2) . "\r\n"));
+equal('[{"id":1}]', Prg::toJson("PRG2\n#1= [ \"id\" ] \n\n#1{[1]}"));
+
+$base = tempnam(sys_get_temp_dir(), 'aprog-prg2-test-');
+try {
+    prg($json)->enc(2)->file($base);
+    equal($json, (string) prg()->file($base . '.prg')->dec());
+} finally {
+    unlink($base);
+    if (is_file($base . '.prg')) {
+        unlink($base . '.prg');
+    }
+}
+
+foreach ([
+    "PRG2\n@1=\"a\"\n\n{@1:1,\"a\":2}",
+    "PRG2\n\n@1",
+    "PRG2\n\n#1{[1]}",
+    "PRG2\n#1=[\"a\",\"a\"]\n\n[]",
+    "PRG2\n#1=[\"a\",\"b\"]\n\n#1{[1],[2,3]}",
+    "PRG2\n#1=[\"a\"]\n\n#1{[]}",
+    "PRG2\n#1=[\"a\"]\n\n#1{[1],[2]}",
+    "PRG2\n@1= \"a\"\n\n@1",
+    "PRG2\n@1=\"a\"\n@1=\"b\"\n\nnull",
+    "PRG2\n#1=[\"a\"]\n\n" . str_repeat('[', 255) . '#1{[1]}' . str_repeat(']', 255),
+] as $invalid) {
+    rejects(static fn () => Prg::toJson($invalid));
+}
+
+echo "Перевірки PRG1 і PRG2 пройшли.\n";

@@ -51,9 +51,9 @@ $article = zerosArticle($orderNumber, 5);
 
 `wrap()` повертає `ArrWrapper`. Метод `get()` повертає нову обгортку, а `path()` та `val()` повертають значення. Використовуйте `path()` для шляху з крапками, а `arr()` для читання одного ключа без обгортки. У довіднику описано різницю між відсутнім ключем і значенням `null`.
 
-### Формат PRG1
+### Формати PRG1 та PRG2
 
-Хелпер `prg()` перетворює текст JSON у PRG1 і назад. Він доступний через Composer і працює без Laravel.
+Хелпер `prg()` перетворює текст JSON у PRG і назад. Він доступний через Composer і працює без Laravel.
 
 ```php
 $prg = prg('{"project":{"name":"My format"}}')->enc();
@@ -62,6 +62,7 @@ $arr = prg($prg)->dec()->toArray();
 $prgText = prg($json)->enc()->file('path/project');
 $jsonFromFile = (string) prg()->file('path/project.prg')->dec();
 $arrFromFile = prg()->file('path/project.prg')->dec()->toArray();
+prg($json)->enc(2)->file('path/project-v2');
 ```
 
 `enc()` повертає об’єкт, який можна привести до рядка PRG1 або передати у `prg($prg)->dec()`. Метод `file($path)` дописує розширення `.prg`, якщо його бракує, і повертає записаний текст. Наявне розширення зберігається також у верхньому регістрі. Для запису потрібен наявний каталог. Помилка запису спричиняє `RuntimeException`.
@@ -73,6 +74,8 @@ $arrFromFile = prg()->file('path/project.prg')->dec()->toArray();
 Для прямого перетворення тексту також доступні `Aprog\Prg::fromJson()` і `Aprog\Prg::toJson()`. Некоректний синтаксис, невідомі коди словника й повторювані ключі спричиняють `InvalidArgumentException`.
 
 Перевірки конвертера запускаються командою `php tests/prg.php`.
+
+`enc(2)` і `Aprog\Prg::fromJson($json, 2)` створюють PRG2 зі словником і таблицями однотипних об’єктів. Без номера версії кодер створює PRG1. Декодер визначає версію за заголовком. [Специфікація PRG2](docs/prg2.md) · [Довідник API](docs/reference.md).
 
 ### Таймер і логування
 

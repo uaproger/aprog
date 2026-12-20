@@ -19,9 +19,16 @@ REGEX;
         | JSON_UNESCAPED_LINE_TERMINATORS | JSON_THROW_ON_ERROR;
 
     private int $offset = 0;
+    private string $tokenPattern;
 
-    public function __construct(private string $text)
-    {
+    public function __construct(
+        private string $text,
+        private ?array $shapes = null,
+        private array $strings = [],
+    ) {
+        $references = $shapes === null ? '' : '|[@#][1-9][0-9]*';
+        $this->tokenPattern = '~\G(?:' . self::QUOTED . '|' . self::NUMBER
+            . '|true|false|null|[{}\[\]:,]' . $references . ')~';
     }
 
     public static function checkEncoding(string $text, string $format): void
@@ -102,8 +109,7 @@ REGEX;
     private function next(): string
     {
         $this->skipWhitespace();
-        $pattern = '~\G(?:' . self::QUOTED . '|' . self::NUMBER . '|true|false|null|[{}\[\]:,])~';
-        if (preg_match($pattern, $this->text, $match, 0, $this->offset) !== 1) {
+        if (preg_match($this->tokenPattern, $this->text, $match, 0, $this->offset) !== 1) {
             $this->fail('очікувався токен');
         }
         $this->offset += strlen($match[0]);
@@ -121,19 +127,28 @@ REGEX;
             '{' => $this->readObject($depth),
             '[' => $this->readArray($depth),
             'true', 'false', 'null' => $token,
-            default => $this->readScalar($token),
+            default => $token[0] === '#' ? $this->readTable($token, $depth) : $this->readScalar($token),
         };
     }
 
     private function readScalar(string $token): string
     {
-        if ($token[0] === '"') {
-            return self::normalizeString($token);
+        if ($token[0] === '"' || $token[0] === '@') {
+            return $this->readString($token);
         }
         if (self::isNumber($token)) {
             return $token;
         }
         $this->fail('очікувалося значення');
+    }
+
+    private function readString(string $token): string
+    {
+        return match ($token[0]) {
+            '"' => self::normalizeString($token),
+            '@' => $this->strings[$token] ?? $this->fail("невідомий код $token"),
+            default => $this->fail('очікувався рядок'),
+        };
     }
 
     private function readObject(int $depth): ObjectValue
@@ -145,10 +160,7 @@ REGEX;
         }
 
         while (true) {
-            if ($key[0] !== '"') {
-                $this->fail('очікувався ключ об’єкта');
-            }
-            $key = self::normalizeString($key);
+            $key = $this->readString($key);
             if (isset($fields[$key])) {
                 $this->fail("повторний ключ $key");
             }
@@ -188,11 +200,53 @@ REGEX;
         }
     }
 
+    private function readTable(string $token, int $depth): array
+    {
+        $shape = $this->shapes[$token] ?? $this->fail("невідома форма $token");
+        if ($this->next() !== '{') {
+            $this->fail('очікувалася фігурна дужка після коду форми');
+        }
+
+        $rows = [];
+        foreach ($shape as $index => $key) {
+            if ($index > 0 && $this->next() !== ',') {
+                $this->fail('очікувалася кома між стовпцями');
+            }
+            if ($this->next() !== '[') {
+                $this->fail('очікувався масив стовпця');
+            }
+            // Значення вкладене в логічні масив записів та об’єкт запису.
+            $column = $this->readArray($depth + 1);
+            if ($index === 0) {
+                if ($column === []) {
+                    $this->fail('таблиця має містити хоча б один запис');
+                }
+                foreach ($column as $value) {
+                    $rows[] = new ObjectValue([$key => $value]);
+                }
+            } else {
+                if (count($column) !== count($rows)) {
+                    $this->fail('довжини стовпців не збігаються');
+                }
+                foreach ($column as $row => $value) {
+                    $rows[$row]->fields[$key] = $value;
+                }
+            }
+        }
+        if ($this->next() !== '}') {
+            $this->fail('кількість стовпців не відповідає формі');
+        }
+
+        return $rows;
+    }
+
     private function fail(string $message): never
     {
         $lines = preg_split('/\r\n|\r|\n/', substr($this->text, 0, $this->offset));
         $line = count($lines);
 
-        throw new InvalidArgumentException("JSON, рядок $line — $message");
+        $format = $this->shapes === null ? 'JSON' : 'PRG2, дані';
+
+        throw new InvalidArgumentException("$format, рядок $line — $message");
     }
 }

@@ -13,9 +13,9 @@ final class PrgInput
     {
     }
 
-    public function enc(): EncodedPrg
+    public function enc(int $version = 1): EncodedPrg
     {
-        return new EncodedPrg(Prg::fromJson($this->text));
+        return new EncodedPrg(Prg::fromJson($this->text, $version));
     }
 
     public function dec(): DecodedPrg
