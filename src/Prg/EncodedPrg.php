@@ -20,8 +20,14 @@ final class EncodedPrg implements Stringable
 
     public function file(string $path): string
     {
+        if ($path === '' || str_ends_with($path, '/') || str_ends_with($path, DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException("Очікувалося ім’я файла PRG: $path");
+        }
+        if (!str_ends_with(strtolower($path), '.prg')) {
+            $path .= '.prg';
+        }
         $directory = realpath(dirname($path));
-        if ($path === '' || $directory === false || !is_dir($directory)) {
+        if ($directory === false || !is_dir($directory)) {
             throw new RuntimeException("Не вдалося відкрити каталог для файла PRG: $path");
         }
 

@@ -59,12 +59,12 @@ $article = zerosArticle($orderNumber, 5);
 $prg = prg('{"project":{"name":"My format"}}')->enc();
 $json = (string) prg($prg)->dec();
 $arr = prg($prg)->dec()->toArray();
-$prgText = prg($json)->enc()->file('path/project.prg');
+$prgText = prg($json)->enc()->file('path/project');
 $jsonFromFile = (string) prg()->file('path/project.prg')->dec();
 $arrFromFile = prg()->file('path/project.prg')->dec()->toArray();
 ```
 
-`enc()` повертає об’єкт, який можна привести до рядка PRG1 або передати у `prg($prg)->dec()`. Метод `file($path)` створює або замінює файл у наявному каталозі й повертає записаний текст. Помилка запису спричиняє `RuntimeException`.
+`enc()` повертає об’єкт, який можна привести до рядка PRG1 або передати у `prg($prg)->dec()`. Метод `file($path)` дописує розширення `.prg`, якщо його бракує, і повертає записаний текст. Наявне розширення зберігається також у верхньому регістрі. Для запису потрібен наявний каталог. Помилка запису спричиняє `RuntimeException`.
 
 `prg()->file($path)` читає наявний файл як вхідні дані для `dec()`. Помилка читання спричиняє `RuntimeException`.
 

@@ -33,10 +33,19 @@ equal($expected, (string) $encoded);
 equal($project, (string) prg($expected)->dec());
 equal($project, (string) prg($encoded)->dec());
 
-$path = tempnam(sys_get_temp_dir(), 'aprog-prg-test-');
+$base = tempnam(sys_get_temp_dir(), 'aprog-prg-test-');
+$path = $base . '.prg';
+$uppercase = $base . '-upper.PRG';
 try {
+    equal($expected, prg($project)->enc()->file($base));
+    equal($expected, file_get_contents($path));
     equal($expected, prg($project)->enc()->file($path));
     equal($expected, file_get_contents($path));
+    equal($expected, prg($project)->enc()->file($uppercase));
+    equal($expected, file_get_contents($uppercase));
+    if (file_exists($path . '.prg') || file_exists($uppercase . '.prg')) {
+        throw new RuntimeException('Розширення PRG не повинно додаватися двічі');
+    }
     equal($project, (string) prg()->file($path)->dec());
     $fromFile = prg()->file($path)->dec()->toArray();
     equal('My format', $fromFile['project']['name']);
@@ -53,7 +62,11 @@ try {
         equal($project, (string) prg()->file($path)->dec());
     }
 } finally {
-    unlink($path);
+    foreach ([$base, $path, $uppercase, $path . '.prg', $uppercase . '.prg'] as $temporary) {
+        if (is_file($temporary)) {
+            unlink($temporary);
+        }
+    }
 }
 
 $values = prg(prg('{"items":[1,true,null],"large":900719925474099312345}')->enc())->dec();
